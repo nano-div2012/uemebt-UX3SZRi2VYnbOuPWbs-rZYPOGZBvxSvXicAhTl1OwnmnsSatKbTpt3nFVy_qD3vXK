@@ -1,11 +1,779 @@
 <!DOCTYPE html>
-<html>
+<html lang="ms">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE · PAIRING SYSTEM V7</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: #f0f0e8;
+    color: #111;
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .app { width: 100%; max-width: 700px; }
+  h1 { font-size: 1.3rem; letter-spacing: 3px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  h1::before { content: "⊞"; font-size: 1.6rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .btn {
+    border: 3px solid #111; box-shadow: 6px 6px 0 #111;
+    padding: 22px 14px; text-align: center; cursor: pointer;
+    font-family: inherit; font-size: 1rem; font-weight: 700; letter-spacing: 2px;
+    transition: transform 0.08s, box-shadow 0.08s; user-select: none; color: #111;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+  }
+  .btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #111; }
+  .btn .ico { display: block; font-size: 2rem; margin-bottom: 10px; line-height: 1; }
+  .btn.wide { grid-column: span 2; }
+  .b-senter   { background: #ffd400; }
+  .b-lock     { background: #ff8fb1; }
+  .b-lockapp  { background: #8fb8ff; }
+  .b-vibrate  { background: #4fd18b; }
+  .b-lockv2   { background: #b78cff; }
+  .b-kamera   { background: #ff9f43; }
+  .b-s1       { background: #4fd18b; }
+  .b-s2       { background: #ff8fb1; }
+  .btn.active { outline: 4px solid #111; outline-offset: -8px; }
+
+  .info-box {
+    background: #fff;
+    border: 3px solid #111;
+    box-shadow: 6px 6px 0 #111;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .info-box.hidden { display: none; }
+  .clock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #111;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    gap: 14px;
+  }
+  .clock-digital { font-size: 1.6rem; font-weight: 700; letter-spacing: 2px; line-height: 1.1; }
+  .clock-date { font-size: 0.75rem; letter-spacing: 1px; color: #444; margin-top: 4px; }
+  .clock-tz { font-size: 0.7rem; letter-spacing: 1px; color: #0a7a3c; margin-top: 2px; }
+  .clock-svg-wrap {
+    width: 64px; height: 64px; flex-shrink: 0;
+    border: 3px solid #111; background: #f0f0e8;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .clock-svg-wrap svg { width: 100%; height: 100%; display: block; }
+  .info-title {
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 2px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .info-title::before { content: "⊞"; font-size: 1.1rem; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .info-item { background: #f0f0e8; border: 2px solid #111; padding: 10px 12px; }
+  .info-label { font-size: 0.65rem; letter-spacing: 1px; color: #444; margin-bottom: 4px; }
+  .info-value { font-size: 0.85rem; font-weight: 700; letter-spacing: 1px; word-break: break-word; }
+
+  .panel {
+    display: none; background: #fff; border: 3px solid #111;
+    box-shadow: 6px 6px 0 #111; padding: 24px;
+  }
+  .panel.show { display: block; }
+  .panel h2 { font-size: 1.1rem; letter-spacing: 2px; margin-bottom: 16px; }
+  .code-box {
+    background: #111; color: #0f0; padding: 16px; font-size: 1.2rem;
+    letter-spacing: 2px; text-align: center; word-break: break-all;
+    border: 3px solid #111; margin-bottom: 12px;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  input[type="text"] {
+    flex: 1; padding: 12px; border: 3px solid #111;
+    font-family: inherit; font-size: 1rem; letter-spacing: 1px;
+  }
+  .mini {
+    padding: 12px 18px; border: 3px solid #111; background: #ffd400;
+    box-shadow: 4px 4px 0 #111; font-family: inherit; font-weight: 700;
+    letter-spacing: 1px; cursor: pointer;
+  }
+  .mini:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #111; }
+  .mini.danger { background: #ff8fb1; }
+  .mini.ok { background: #4fd18b; }
+  .status { font-size: 0.85rem; letter-spacing: 1px; margin-top: 8px; color: #444; }
+  .status.ok { color: #0a7a3c; }
+  .status.err { color: #b00020; }
+
+  .cam-modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    z-index: 100; align-items: center; justify-content: center; flex-direction: column; padding: 20px;
+  }
+  .cam-modal.show { display: flex; }
+  .cam-modal video, .cam-modal img {
+    width: 100%; max-width: 500px; border: 3px solid #111; background: #000;
+  }
+  .cam-wait {
+    display: none;
+    width: 100%; max-width: 500px; height: 280px;
+    border: 3px solid #111; background: #111; color: #ffd400;
+    align-items: center; justify-content: center;
+    font-size: 1.5rem; font-weight: 700; letter-spacing: 4px;
+  }
+  .cam-wait.show { display: flex; }
+  .cam-controls {
+    display: flex; gap: 10px; margin-top: 14px;
+    flex-wrap: wrap; justify-content: center; align-items: center;
+  }
+  .cam-controls button {
+    padding: 10px 16px; border: 3px solid #111; background: #ffd400;
+    font-family: inherit; font-weight: 700; cursor: pointer; box-shadow: 4px 4px 0 #111;
+  }
+  .cam-controls button.close { background: #ff8fb1; }
+  .voice-mic-btn {
+    background: #4fd18b !important;
+    border-radius: 50%;
+    width: 56px; height: 56px;
+    padding: 0 !important;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  .voice-mic-btn.active {
+    outline: 4px solid #111; outline-offset: -6px;
+    background: #2bb868 !important;
+  }
+
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .btn.wide { grid-column: span 1; }
+    .info-grid { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+<div class="app">
+
+  <div class="info-box" id="deviceInfoBox">
+    <div class="clock-row">
+      <div>
+        <div class="clock-digital" id="clockDigital">--:--:--</div>
+        <div class="clock-date" id="clockDate">--</div>
+        <div class="clock-tz" id="clockTz">--</div>
+      </div>
+      <div class="clock-svg-wrap">
+        <svg viewBox="0 0 100 100" id="clockSvg">
+          <circle cx="50" cy="50" r="46" fill="#fff" stroke="#111" stroke-width="4"/>
+          <line x1="50" y1="50" x2="50" y2="24" stroke="#111" stroke-width="5" stroke-linecap="round" id="hourHand"/>
+          <line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3.5" stroke-linecap="round" id="minHand"/>
+          <line x1="50" y1="50" x2="50" y2="12" stroke="#0a7a3c" stroke-width="1.5" stroke-linecap="round" id="secHand"/>
+          <circle cx="50" cy="50" r="4" fill="#111"/>
+        </svg>
+      </div>
+    </div>
+    <div class="info-title">INFO DEVICE ANDA</div>
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="info-label">MODEL PHONE</div>
+        <div class="info-value" id="devModel">--</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">ANDROID</div>
+        <div class="info-value" id="devAndroid">--</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">BATTERY</div>
+        <div class="info-value" id="devBattery">--</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">API LEVEL</div>
+        <div class="info-value" id="devApi">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewPicker" class="panel show">
+    <h1>PILIH PERANAN</h1>
+    <div class="grid">
+      <button class="btn b-s1" onclick="showRole('s1')"><span class="ico">🖥️</span>SERVER 1</button>
+      <button class="btn b-s2" onclick="showRole('s2')"><span class="ico">📱</span>SERVER 2</button>
+    </div>
+  </div>
+
+  <div id="viewS1" class="panel">
+    <h2>SERVER 1 · KOD PAIRING</h2>
+    <div class="code-box" id="pairCode">----</div>
+    <div class="row">
+      <button class="mini" onclick="regenerateCode()">GANTI KOD</button>
+      <button class="mini" onclick="copyCode()">COPY KOD</button>
+      <button class="mini danger" onclick="backToPicker()">KEMBALI</button>
+    </div>
+    <div class="status" id="s1Status">Menunggu Server 2 pairing…</div>
+
+    <div id="s1Controls" style="display:none; margin-top:20px;">
+      <h1 style="margin-bottom:16px;">PILIH MENU</h1>
+      <div class="grid">
+        <button class="btn b-senter" id="btnTorch" onclick="toggleTorch()"><span class="ico">🔦</span>SENTER</button>
+        <button class="btn b-lock" onclick="comingSoon()"><span class="ico">🔒</span>LOCK LAYAR</button>
+        <button class="btn b-lockapp" onclick="comingSoon()"><span class="ico">⊞</span>LOCK APP</button>
+        <button class="btn b-vibrate" onclick="toggleVibrate()"><span class="ico">📳</span>FON BERGETAR</button>
+        <button class="btn wide b-lockv2" onclick="comingSoon()"><span class="ico">&lt;/&gt;</span>LOCK V2 (HTML)</button>
+        <button class="btn wide b-kamera" onclick="openCamera()"><span class="ico">📷</span>KAMERA</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewS2" class="panel">
+    <h2>SERVER 2 · MASUKKAN KOD</h2>
+    <input type="text" id="pairInput" placeholder="TAMPAL KOD PAIRING DI SINI" maxlength="20">
+    <div class="row">
+      <button class="mini" onclick="pairWithCode()">PAIR</button>
+      <button class="mini danger" onclick="backToPicker()">KEMBALI</button>
+    </div>
+    <div class="status" id="s2Status">Belum paired.</div>
+
+    <div id="s2Perms" style="display:none; margin-top:20px;">
+      <h2>KEBENARAN PERANTI</h2>
+      <div class="row">
+        <button class="mini ok" onclick="requestCameraPerm()">ALLOW KAMERA</button>
+        <button class="mini ok" onclick="requestTorchPerm()">ALLOW SENTER</button>
+        <button class="mini ok" onclick="requestMicPerm()">ALLOW MIC</button>
+      </div>
+      <div class="status" id="permStatus">Belum ada kebenaran.</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="cam-modal" id="camModal">
+  <div class="cam-wait" id="camWait">TUNGGU</div>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="cam-controls">
+    <button onclick="switchCamera('user')">KAMERA HADAPAN</button>
+    <button onclick="switchCamera('environment')">KAMERA BELAKANG</button>
+    <button class="voice-mic-btn" id="btnVoiceMic"
+      onmousedown="startVoice()" onmouseup="stopVoice()" onmouseleave="stopVoice()"
+      ontouchstart="event.preventDefault(); startVoice()" ontouchend="event.preventDefault(); stopVoice()">
+      🎙️
+    </button>
+    <button class="close" onclick="closeCamera()">TUTUP</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+function detectDeviceInfo() {
+  const ua = navigator.userAgent || '';
+  let model = 'UNKNOWN';
+  const androidMatch = ua.match(/Android\s+([\d.]+)/i);
+  let androidVer = androidMatch ? androidMatch[1] : 'N/A';
+  const modelMatch = ua.match(/;\s*([^;)]+)\s+Build\//i);
+  if (modelMatch && modelMatch[1]) {
+    model = modelMatch[1].trim();
+  } else {
+    const iphoneMatch = ua.match(/iPhone OS ([\d_]+)/i);
+    if (iphoneMatch) {
+      model = 'iPhone';
+      androidVer = 'iOS ' + iphoneMatch[1].replace(/_/g, '.');
+    } else if (/iPad/i.test(ua)) {
+      model = 'iPad'; androidVer = 'iPadOS';
+    } else if (/Windows NT/i.test(ua)) {
+      model = 'Windows PC'; androidVer = 'Windows';
+    } else if (/Mac OS X/i.test(ua)) {
+      model = 'Mac'; androidVer = 'macOS';
+    } else if (/Linux/i.test(ua)) {
+      model = 'Linux'; androidVer = 'Linux';
+    }
+  }
+  document.getElementById('devModel').textContent = model;
+  document.getElementById('devAndroid').textContent = androidVer;
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => {
+      const updateBatt = () => {
+        const pct = Math.round(b.level * 100);
+        document.getElementById('devBattery').textContent = pct + '%' + (b.charging ? ' ⚡' : '');
+      };
+      updateBatt();
+      b.addEventListener('levelchange', updateBatt);
+      b.addEventListener('chargingchange', updateBatt);
+    }).catch(() => { document.getElementById('devBattery').textContent = 'N/A'; });
+  } else {
+    document.getElementById('devBattery').textContent = 'N/A';
+  }
+
+  let apiLevel = 'N/A';
+  if (androidMatch) {
+    const map = {
+      '15': '35', '14': '34', '13': '33', '12': '32', '12L': '32',
+      '11': '30', '10': '29', '9': '28', '8.1': '27', '8.0': '26',
+      '7.1': '25', '7.0': '24', '6.0': '23', '5.1': '22', '5.0': '21'
+    };
+    apiLevel = map[androidVer] || ('Android ' + androidVer);
+  } else if (/iPhone/i.test(ua)) {
+    apiLevel = 'iOS';
+  } else {
+    apiLevel = navigator.platform || 'N/A';
+  }
+  document.getElementById('devApi').textContent = apiLevel;
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clockDigital').textContent = h + ':' + m + ':' + s;
+
+  const days = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
+  const months = ['JAN', 'FEB', 'MAC', 'APR', 'MEI', 'JUN', 'JUL', 'OGOS', 'SEP', 'OKT', 'NOV', 'DIS'];
+  document.getElementById('clockDate').textContent =
+    days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const offsetMin = -now.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const offH = String(Math.floor(abs / 60)).padStart(2, '0');
+  const offM = String(abs % 60).padStart(2, '0');
+  document.getElementById('clockTz').textContent = (tz ? tz + ' · ' : '') + 'GMT' + sign + offH + ':' + offM;
+
+  const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+  const min = now.getMinutes() + sec / 60;
+  const hr = (now.getHours() % 12) + min / 60;
+  setHand('secHand', sec * 6, 50, 50, 50, 12);
+  setHand('minHand', min * 6, 50, 50, 50, 16);
+  setHand('hourHand', hr * 30, 50, 50, 50, 24);
+}
+
+function setHand(id, deg, cx, cy, x2, y2) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const rad = (deg - 90) * Math.PI / 180;
+  const length = Math.sqrt((x2 - cx) ** 2 + (y2 - cy) ** 2);
+  el.setAttribute('x2', (cx + Math.cos(rad) * length).toFixed(2));
+  el.setAttribute('y2', (cy + Math.sin(rad) * length).toFixed(2));
+}
+
+let peer = null;
+let conn = null;
+let call = null;
+let currentCode = '';
+let torchBlinkOn = false;
+let vibrateOn = false;
+let currentFacing = 'environment';
+let cameraWaitTimer = null;
+
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  const infoBox = document.getElementById('deviceInfoBox');
+  if (id === 'viewPicker') infoBox.classList.remove('hidden');
+  else infoBox.classList.add('hidden');
+}
+
+function showRole(role) {
+  if (role === 's1') { showPanel('viewS1'); initServer1(); }
+  else { showPanel('viewS2'); initServer2(); }
+}
+
+function backToPicker() {
+  stopTorchBlink();
+  stopVoice();
+  if (cameraWaitTimer) { clearTimeout(cameraWaitTimer); cameraWaitTimer = null; }
+  if (call) { call.close(); call = null; }
+  if (conn) { conn.close(); conn = null; }
+  if (peer) { peer.destroy(); peer = null; }
+  document.getElementById('s1Controls').style.display = 'none';
+  document.getElementById('s2Perms').style.display = 'none';
+  showPanel('viewPicker');
+}
+function comingSoon() { alert('COMING SOON'); }
+
+function randomCode(len = 8) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function initServer1() {
+  if (peer) return;
+  currentCode = randomCode();
+  document.getElementById('pairCode').textContent = currentCode;
+  document.getElementById('s1Status').textContent = 'Menunggu Server 2 pairing…';
+  document.getElementById('s1Status').className = 'status';
+  document.getElementById('s1Controls').style.display = 'none';
+
+  peer = new Peer(currentCode, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+  peer.on('open', (id) => {
+    document.getElementById('s1Status').textContent = 'Kod aktif: ' + id + ' — menunggu Server 2…';
+  });
+  peer.on('connection', (c) => {
+    conn = c;
+    conn.on('open', () => {
+      document.getElementById('s1Status').textContent = 'Server 2 disambungkan. Panel sedia.';
+      document.getElementById('s1Status').className = 'status ok';
+      document.getElementById('s1Controls').style.display = 'block';
+      conn.send({ type: 'hello' });
+    });
+    conn.on('data', (data) => handleServer1Data(data));
+    conn.on('close', () => {
+      document.getElementById('s1Status').textContent = 'Server 2 terputus.';
+      document.getElementById('s1Status').className = 'status err';
+      document.getElementById('s1Controls').style.display = 'none';
+      stopTorchBlink();
+    });
+  });
+  peer.on('error', (err) => {
+    document.getElementById('s1Status').textContent = 'Ralat: ' + err.type;
+    document.getElementById('s1Status').className = 'status err';
+  });
+}
+
+function regenerateCode() {
+  if (peer) peer.destroy();
+  peer = null; conn = null;
+  initServer1();
+}
+function copyCode() {
+  const code = document.getElementById('pairCode').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    document.getElementById('s1Status').textContent = 'Kod disalin: ' + code;
+  });
+}
+
+function initServer2() {
+  document.getElementById('s2Status').textContent = 'Belum paired.';
+  document.getElementById('s2Status').className = 'status';
+  document.getElementById('s2Perms').style.display = 'none';
+}
+
+function sendDeviceInfo() {
+  const info = {
+    type: 'deviceInfo',
+    model: document.getElementById('devModel').textContent,
+    android: document.getElementById('devAndroid').textContent,
+    battery: document.getElementById('devBattery').textContent,
+    api: document.getElementById('devApi').textContent,
+    timezone: document.getElementById('clockTz').textContent,
+    time: document.getElementById('clockDigital').textContent
+  };
+  if (conn && conn.open) conn.send(info);
+}
+
+function pairWithCode() {
+  const code = document.getElementById('pairInput').value.trim().toUpperCase();
+  if (!code) {
+    document.getElementById('s2Status').textContent = 'Masukkan kod pairing dahulu.';
+    document.getElementById('s2Status').className = 'status err';
+    return;
+  }
+  if (peer) peer.destroy();
+  peer = new Peer(null, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+  peer.on('open', () => {
+    conn = peer.connect(code, { reliable: true });
+    conn.on('open', () => {
+      document.getElementById('s2Status').textContent = 'Paired dengan ' + code + '. Menunggu arahan…';
+      document.getElementById('s2Status').className = 'status ok';
+      document.getElementById('s2Perms').style.display = 'block';
+      conn.send({ type: 'paired' });
+      sendDeviceInfo();
+      setInterval(sendDeviceInfo, 5000);
+    });
+    conn.on('data', (data) => handleServer2Data(data));
+    conn.on('close', () => {
+      document.getElementById('s2Status').textContent = 'Sambungan ditutup.';
+      document.getElementById('s2Status').className = 'status err';
+    });
+  });
+  peer.on('call', (incomingCall) => {
+    call = incomingCall;
+    call.answer();
+    call.on('stream', (remoteStream) => {
+      let audio = document.getElementById('remoteAudio');
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'remoteAudio';
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.style.display = 'none';
+        document.body.appendChild(audio);
+      }
+      audio.srcObject = remoteStream;
+      audio.play().catch(e => console.warn('Audio play error', e));
+    });
+  });
+  peer.on('error', (err) => {
+    document.getElementById('s2Status').textContent = 'Gagal pairing: ' + err.type;
+    document.getElementById('s2Status').className = 'status err';
+  });
+}
+
+function requestCameraPerm() {
+  navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+    .then(stream => {
+      stream.getTracks().forEach(t => t.stop());
+      document.getElementById('permStatus').textContent = 'Kebenaran kamera diberikan.';
+      document.getElementById('permStatus').className = 'status ok';
+      if (conn && conn.open) conn.send({ type: 'permGranted', camera: true });
+    })
+    .catch(err => {
+      document.getElementById('permStatus').textContent = 'Kamera ditolak: ' + err.name;
+      document.getElementById('permStatus').className = 'status err';
+    });
+}
+
+async function requestTorchPerm() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const track = stream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    const hasTorch = !!caps.torch;
+    stream.getTracks().forEach(t => t.stop());
+    document.getElementById('permStatus').textContent = hasTorch
+      ? 'Torch disokong. Sedia.'
+      : 'Peranti tiada torch API. Fallback skrin digunakan.';
+    document.getElementById('permStatus').className = hasTorch ? 'status ok' : 'status';
+    if (conn && conn.open) conn.send({ type: 'permGranted', torch: true });
+  } catch (err) {
+    document.getElementById('permStatus').textContent = 'Torch error: ' + err.name;
+    document.getElementById('permStatus').className = 'status err';
+  }
+}
+
+async function requestMicPerm() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    stream.getTracks().forEach(t => t.stop());
+    document.getElementById('permStatus').textContent = 'Kebenaran mikrofon diberikan. Sedia untuk Voice.';
+    document.getElementById('permStatus').className = 'status ok';
+    if (conn && conn.open) conn.send({ type: 'permGranted', mic: true });
+  } catch (err) {
+    document.getElementById('permStatus').textContent = 'Mic ditolak: ' + err.name;
+    document.getElementById('permStatus').className = 'status err';
+  }
+}
+
+function handleServer1Data(data) {
+  if (data.type === 'cameraFrame') showCameraFrame(data.frame);
+  else if (data.type === 'cameraError') console.warn('Kamera Server 2 ralat: ' + data.message);
+  else if (data.type === 'deviceInfo') {
+    if (data.model) document.getElementById('devModel').textContent = data.model;
+    if (data.android) document.getElementById('devAndroid').textContent = data.android;
+    if (data.battery) document.getElementById('devBattery').textContent = data.battery;
+    if (data.api) document.getElementById('devApi').textContent = data.api;
+  }
+}
+
+function handleServer2Data(data) {
+  if (data.type === 'cmdTorchBlink') applyTorchBlink(data.on);
+  else if (data.type === 'cmdVibrate') applyVibrate(data.on);
+  else if (data.type === 'cmdCameraStart') startTargetCamera(data.facing);
+  else if (data.type === 'cmdCameraSwitch') startTargetCamera(data.facing);
+  else if (data.type === 'cmdCameraStop') stopTargetCamera();
+}
+
+function toggleTorch() {
+  if (!conn || !conn.open) return;
+  torchBlinkOn = !torchBlinkOn;
+  const btn = document.getElementById('btnTorch');
+  if (torchBlinkOn) btn.classList.add('active');
+  else btn.classList.remove('active');
+  conn.send({ type: 'cmdTorchBlink', on: torchBlinkOn });
+}
+
+let voiceStream = null;
+async function startVoice() {
+  if (!peer || !conn || !conn.open) return;
+  const btn = document.getElementById('btnVoiceMic');
+  if (btn) btn.classList.add('active');
+  try {
+    if (!voiceStream) voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    call = peer.call(conn.peer, voiceStream);
+  } catch (err) {
+    console.warn('Voice error', err);
+    if (btn) btn.classList.remove('active');
+  }
+}
+function stopVoice() {
+  const btn = document.getElementById('btnVoiceMic');
+  if (btn) btn.classList.remove('active');
+  if (call) { call.close(); call = null; }
+  if (voiceStream) {
+    voiceStream.getTracks().forEach(t => t.stop());
+    voiceStream = null;
+  }
+}
+
+function toggleVibrate() {
+  if (!conn || !conn.open) return;
+  vibrateOn = !vibrateOn;
+  conn.send({ type: 'cmdVibrate', on: vibrateOn });
+}
+
+function openCamera() {
+  if (!conn || !conn.open) return;
+  const modal = document.getElementById('camModal');
+  const waitEl = document.getElementById('camWait');
+  const video = document.getElementById('camVideo');
+  const img = document.getElementById('camFrameImg');
+
+  modal.classList.add('show');
+  waitEl.classList.add('show');
+  video.style.display = 'none';
+  if (img) img.style.display = 'none';
+
+  if (cameraWaitTimer) clearTimeout(cameraWaitTimer);
+  cameraWaitTimer = setTimeout(() => {
+    waitEl.classList.remove('show');
+    video.style.display = 'block';
+    conn.send({ type: 'cmdCameraStart', facing: currentFacing });
+  }, 5000);
+}
+
+function switchCamera(facing) {
+  currentFacing = facing;
+  if (conn && conn.open) conn.send({ type: 'cmdCameraSwitch', facing: facing });
+}
+
+function closeCamera() {
+  if (cameraWaitTimer) { clearTimeout(cameraWaitTimer); cameraWaitTimer = null; }
+  if (conn && conn.open) conn.send({ type: 'cmdCameraStop' });
+  document.getElementById('camModal').classList.remove('show');
+  document.getElementById('camWait').classList.remove('show');
+  const video = document.getElementById('camVideo');
+  video.srcObject = null;
+  const img = document.getElementById('camFrameImg');
+  if (img) img.remove();
+  video.style.display = 'block';
+}
+
+function showCameraFrame(frameData) {
+  const waitEl = document.getElementById('camWait');
+  if (waitEl.classList.contains('show')) return;
+  const video = document.getElementById('camVideo');
+  let img = document.getElementById('camFrameImg');
+  if (!img) {
+    img = document.createElement('img');
+    img.id = 'camFrameImg';
+    img.style.width = '100%';
+    img.style.maxWidth = '500px';
+    img.style.border = '3px solid #111';
+    video.style.display = 'none';
+    video.parentNode.insertBefore(img, video);
+  }
+  img.style.display = 'block';
+  img.src = frameData;
+}
+
+let torchStream = null;
+let torchTrack = null;
+let torchBlinkInterval = null;
+let vibrateInterval = null;
+let targetStream = null;
+let frameTimer = null;
+
+function stopTorchBlink() {
+  if (torchBlinkInterval) clearInterval(torchBlinkInterval);
+  torchBlinkInterval = null;
+  if (torchTrack) {
+    try { torchTrack.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+  }
+  if (torchStream) {
+    torchStream.getTracks().forEach(t => t.stop());
+    torchStream = null;
+  }
+  torchTrack = null;
+  document.body.style.background = '#f0f0e8';
+}
+
+async function applyTorchBlink(on) {
+  if (!on) { stopTorchBlink(); return; }
+  try {
+    if (!torchStream) {
+      torchStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      torchTrack = torchStream.getVideoTracks()[0];
+    }
+    const caps = torchTrack.getCapabilities ? torchTrack.getCapabilities() : {};
+    let state = false;
+    if (caps.torch) {
+      torchBlinkInterval = setInterval(async () => {
+        state = !state;
+        try { await torchTrack.applyConstraints({ advanced: [{ torch: state }] }); } catch (e) {}
+      }, 250);
+    } else {
+      torchBlinkInterval = setInterval(() => {
+        state = !state;
+        document.body.style.background = state ? '#ffffff' : '#000000';
+      }, 250);
+    }
+  } catch (e) { console.warn('Torch blink error', e); }
+}
+
+function applyVibrate(on) {
+  if (on) {
+    if (navigator.vibrate) {
+      navigator.vibrate([500, 200, 500, 200, 500]);
+      vibrateInterval = setInterval(() => navigator.vibrate([500, 200, 500, 200, 500]), 2200);
+    }
+  } else {
+    if (vibrateInterval) clearInterval(vibrateInterval);
+    vibrateInterval = null;
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+}
+
+async function startTargetCamera(facing) {
+  stopTargetCamera();
+  try {
+    targetStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing || 'environment' }, audio: false
+    });
+    const video = document.createElement('video');
+    video.srcObject = targetStream;
+    video.muted = true;
+    await video.play();
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    frameTimer = setInterval(() => {
+      if (!conn || !conn.open) return;
+      canvas.width = video.videoWidth || 320;
+      canvas.height = video.videoHeight || 240;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const frame = canvas.toDataURL('image/jpeg', 0.6);
+      conn.send({ type: 'cameraFrame', frame: frame });
+    }, 200);
+  } catch (e) {
+    console.warn('Camera error', e);
+    if (conn && conn.open) conn.send({ type: 'cameraError', message: e.name });
+  }
+}
+
+function stopTargetCamera() {
+  if (frameTimer) clearInterval(frameTimer);
+  frameTimer = null;
+  if (targetStream) {
+    targetStream.getTracks().forEach(t => t.stop());
+    targetStream = null;
+  }
+}
+
+detectDeviceInfo();
+updateClock();
+setInterval(updateClock, 1000);
+
+window.addEventListener('beforeunload', () => {
+  stopTorchBlink();
+  stopVoice();
+  if (conn) conn.close();
+  if (peer) peer.destroy();
+  stopTargetCamera();
+  applyVibrate(false);
+});
+</script>
 </body>
 </html>
